@@ -1,5 +1,5 @@
 from app.modules.module_1.implementations import (
-    Base1SubClass1, Base1SubClass2
+    StandardItem, FragileItem
 )
 
 from app.modules.module_2.implementations import (
@@ -19,8 +19,8 @@ def run_demo():
 
     # Ogrenci 1 (Modul 1)
     base_1 = [
-        Base1SubClass1("parametre1"),
-        Base1SubClass2("parametre2")
+        StandardItem("parametre1"),
+        FragileItem("parametre2")
     ]
     for n in base_1:
         n.method1()

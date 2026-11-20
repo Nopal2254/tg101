@@ -1,10 +1,23 @@
 # app/modules/module_1/implementations.py
-from app.modules.module_1.base import BaseClass1
+from app.modules.module_1.base import StockItemBase
 
-class Base1SubClass1(BaseClass1):
+class StandardItem(StockItemBase):
+    def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
+        super().__init__(item_id, sku,name,quantity,location)
+
     def method1(self):
         print(f"Sinif Attribute: {self.base1Attribute}")
 
-class Base1SubClass2(BaseClass1):
+class FragileItem(StockItemBase):
+    def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
+        super().__init__(item_id, sku,name,quantity,location)
+
+    def method1(self):
+        print(f"Sinif Attribute: {self.base1Attribute}")
+
+class ColdChainItem(StockItemBase):
+    def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
+        super().__init__(item_id, sku,name,quantity,location)
+
     def method1(self):
         print(f"Sinif Attribute: {self.base1Attribute}")
