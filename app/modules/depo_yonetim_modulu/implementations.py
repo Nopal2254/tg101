@@ -1,5 +1,5 @@
 # app/modules/module_1/implementations.py
-from app.modules.module_1.base import StockItemBase
+from app.modules.depo_yonetim_modulu.base import StockItemBase
 
 class StandardItem(StockItemBase):
     def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
