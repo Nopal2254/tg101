@@ -1,23 +1,189 @@
-# app/modules/module_1/implementations.py
-from app.modules.depo_yonetim_modulu.base import StockItemBase
+from base import StockItemBase
+from enum import Enum
+import math
+
+class PackagingType(Enum):
+    CARDBOARD = "cardboard"
+    WOODEN = "wooden"
+    PLASTIC = "plastic"
 
 class StandardItem(StockItemBase):
-    def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
-        super().__init__(item_id, sku,name,quantity,location)
+    def __init__(self
+                 ,sku: str,
+                 name:str, quantity:int, location:str,
+                 low_stack_threshold = None,
+                 packaging_type:PackagingType = PackagingType.CARDBOARD,
+                 unit_volume:float = 1.0
+        ):
+        super().__init__(
+            sku,name,quantity,location,low_stack_threshold
+        )
 
-    def method1(self):
-        print(f"Sinif Attribute: {self.base1Attribute}")
+        self.packaging_type = packaging_type
+        self.unit_volume = unit_volume
+
+    @property
+    def packaging_type(self):
+        return self.__packaging_type
+
+    @packaging_type.setter
+    def packaging_type(self,value):
+        if not isinstance(value,PackagingType):
+            raise TypeError("Value must be Packaging Type")
+
+        self.__packaging_type = value
+
+
+    @property
+    def unit_volume(self):        
+        return self.__unit_volume
+
+    @unit_volume.setter
+    def unit_volume(self,value):
+        if type(value) not in (int,float):
+            raise TypeError("Volume must be numeric")
+
+        if not math.isfinite(value):
+            raise ValueError("Value must be finite")
+
+        if value <= 0:
+            raise ValueError("Volume must be positive")
+
+        self.__unit_volume = float(value)
+
+    def calculate_storage_requirements(self):
+        return self.quantity * self.unit_volume
+
+    def get_handling_instructions(self):
+        return "Handle with care. Store in a dry and clean environment."
+
+    def get_packaging_info(self):
+        return self.packaging_type
+
+    def to_dict(self):
+        return super().to_dict()
+
+class ProtectionLevel(Enum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+    def multiplier(self):
+        if self == ProtectionLevel.HIGH:
+            return 3
+        elif self == ProtectionLevel.MEDIUM:
+            return 2
+        elif self == ProtectionLevel.LOW:
+            return 1
+        else:
+            raise ValueError("Something wrong")
 
 class FragileItem(StockItemBase):
-    def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
-        super().__init__(item_id, sku,name,quantity,location)
+    def __init__(self,
+                 sku: str,
+                 name:str,
+                 quantity:int,
+                 location:str,
+                 low_stack_threshold: None,
+                 protection_level:ProtectionLevel,  
+                 fragility_rating :int
+        ):
+        super().__init__(
+            sku,name,quantity,location,low_stack_threshold
+        )
+        self.protection_level = protection_level
+        self.fragility_rating = fragility_rating # WIP : a function
 
-    def method1(self):
-        print(f"Sinif Attribute: {self.base1Attribute}")
+    @property
+    def protection_level(self):
+        return self.__protection_level
+
+    @protection_level.setter
+    def protection_level(self,value):
+        if not isinstance(value,ProtectionLevel):
+            raise TypeError("Value must be protection level")
+        
+        self.__protection_level = value
+    
+    @property
+    def fragility_rating(self):
+        return self.__fragility_rating
+
+    @fragility_rating.setter
+    def fragility_rating(self,value):
+        if type(value) is not int:
+            raise TypeError("Value must be integer")
+        if not 1 <= value <= 5:
+            raise ValueError("Rating must be between 1 and 5 (5 = most fragile)")
+        
+        self.__fragility_rating = value
+
+    def calculate_storage_requirements(self):
+        return self.quantity * 1.5 * self.protection_level.multiplier()
+
+    def get_handling_instructions(self):
+        return "Handle with extreme care. Store in a secure and padded environment."
+
+    def require_extra_protection(self):
+        if self.fragility_rating > 3 or self.protection_level == ProtectionLevel.HIGH:
+            return True
+        return False 
+
+    def to_dict(self):
+        return super().to_dict()
 
 class ColdChainItem(StockItemBase):
-    def __init__(self, item_id: int, sku: str,name:str,quantity:int,location:str):
-        super().__init__(item_id, sku,name,quantity,location)
+    def __init__(
+            self,
+            sku: str,
+            name:str,
+            quantity:int,
+            location:str,
+            low_stack_threshold:None,
+            min_temperature,
+            max_temperature
+        ):
+        super().__init__(
+            sku,name,quantity,location,low_stack_threshold
+        )
+        self.min_temperature = min_temperature
+        self.max_temperature = max_temperature
 
-    def method1(self):
-        print(f"Sinif Attribute: {self.base1Attribute}")
+    @property
+    def min_temperature(self):
+        return self.__min_temperature
+
+    @min_temperature.setter
+    def min_temperature(self,value):
+        if not isinstance(value,(int,float)):
+            raise TypeError("Value must be either int or float")
+        if value >= self.max_temperature:
+            raise ValueError("Value must be lower than max temperature")
+        
+        self.__min_temperature = value
+
+    @property
+    def max_temperature(self):
+        return self.__max_temperature
+
+    @max_temperature.setter
+    def max_temperature(self,value):
+        if not isinstance(value,(int,float)):
+            raise TypeError("Value must be either int or float")
+
+        if value <= self.min_temperature:
+            raise ValueError("Value must be higher than min temperature")
+        
+        self.__max_temperature = value
+
+    def calculate_storage_requirements(self):
+        return self.quantity * 2.0  
+
+    def get_handling_instructions(self):
+        return "Store in a temperature-controlled environment. Follow cold chain protocols."
+
+    def is_temperature_safe(self,temperature:float):
+        return self.min_temperature <= temperature <= self.max_temperature
+
+    def to_dict(self):
+        return super().to_dict()

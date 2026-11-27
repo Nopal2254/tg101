@@ -1,19 +1,28 @@
-from app.modules.depo_yonetim_modulu.base import StockItemBase, itemStatus
+from base import StockItemBase, ItemStatus
+
 
 class WarehouseRepository:
     def __init__(self):
-        pass
+        self.__items:dict[int, StockItemBase]
 
-    def add(self,item):
-        pass
-
+    def add(self,item: StockItemBase):
+        if not isinstance(item,StockItemBase):
+            raise TypeError("Item must be StockItemBase")
+        if item.item_id in self.__items:
+            raise ValueError("Item ID already exist")
+        self.__items[item.item_id] = item
+        
     def remove(self,item):
-        pass
+        if not isinstance(item,StockItemBase):
+            raise TypeError("Item must be StockItemBase")
+        if item.item_id not in self.__items:
+            raise ValueError("Item ID doesnt exist")
+        # WIP
 
     def find_by_id(self,item_id):
         pass
 
-    def filter_by_status(self, status:itemStatus):
+    def filter_by_status(self, status:ItemStatus):
         pass
 
     def filter_by_location(self,location):
@@ -24,7 +33,7 @@ class WarehouseRepository:
 
 
 
-class WarehouseServive:
+class WarehouseService:
     def __init__(self,repository):
         pass
 
@@ -48,4 +57,3 @@ class WarehouseServive:
 
     def generate_report(self):
         pass
-    
