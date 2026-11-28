@@ -33,7 +33,6 @@ class StandardItem(StockItemBase):
 
         self.__packaging_type = value
 
-
     @property
     def unit_volume(self):        
         return self.__unit_volume
@@ -60,6 +59,17 @@ class StandardItem(StockItemBase):
     def get_packaging_info(self):
         return self.packaging_type
 
+    @classmethod
+    def from_dict(cls,data:dict):
+        return cls(
+            sku=data["sku"],
+            name=data["name"],
+            quantity=data["quantity"],
+            location=data["location"],
+            packaging_type=PackagingType(data["packaging_type"]),
+            unit_volume=data["unit_volume"]
+        )
+
     def to_dict(self):
         return super().to_dict()
 
@@ -84,9 +94,9 @@ class FragileItem(StockItemBase):
                  name:str,
                  quantity:int,
                  location:str,
-                 low_stack_threshold: None,
-                 protection_level:ProtectionLevel,  
-                 fragility_rating :int
+                 low_stack_threshold = None,
+                 protection_level:ProtectionLevel = ProtectionLevel.LOW,  
+                 fragility_rating :int = 1
         ):
         super().__init__(
             sku,name,quantity,location,low_stack_threshold
@@ -128,7 +138,16 @@ class FragileItem(StockItemBase):
         if self.fragility_rating > 3 or self.protection_level == ProtectionLevel.HIGH:
             return True
         return False 
-
+    
+    @classmethod
+    def from_dict(cls,data:dict):
+        return cls(
+            sku=data["sku"],
+            name=data["name"],
+            quantity=data["quantity"],
+            location=data["location"],
+        )
+    
     def to_dict(self):
         return super().to_dict()
 
@@ -139,13 +158,16 @@ class ColdChainItem(StockItemBase):
             name:str,
             quantity:int,
             location:str,
-            low_stack_threshold:None,
-            min_temperature,
-            max_temperature
+            low_stack_threshold = None,
+            min_temperature = -10,
+            max_temperature = 0
         ):
         super().__init__(
             sku,name,quantity,location,low_stack_threshold
         )
+        self.__min_temperature = 0
+        self.__max_temperature = 0
+
         self.min_temperature = min_temperature
         self.max_temperature = max_temperature
 
@@ -184,6 +206,14 @@ class ColdChainItem(StockItemBase):
 
     def is_temperature_safe(self,temperature:float):
         return self.min_temperature <= temperature <= self.max_temperature
-
+    
+    @classmethod
+    def from_dict(cls,data:dict):
+        return cls(
+            sku=data["sku"],
+            name=data["name"],
+            quantity=data["quantity"],
+            location=data["location"],
+        )
     def to_dict(self):
         return super().to_dict()
