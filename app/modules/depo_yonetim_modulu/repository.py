@@ -1,4 +1,5 @@
 from base import StockItemBase, ItemStatus
+import math
 
 class WarehouseRepository:
     def __init__(self):
@@ -7,15 +8,19 @@ class WarehouseRepository:
     def add_item(self,item: StockItemBase):
         if not isinstance(item,StockItemBase):
             raise TypeError("Item must be StockItemBase")
+        
         if item.item_id in self.__items:
             raise ValueError("Item ID already exist")
+        
         self.__items[item.item_id] = item
         
     def remove_item(self,item):
         if not isinstance(item,StockItemBase):
             raise TypeError("Item must be StockItemBase")
+        
         if item.item_id not in self.__items:
             raise ValueError("Item ID doesnt exist")
+        
         self.__items.pop(item.item_id)
 
     def find_by_id(self,item_id):
@@ -45,38 +50,79 @@ class WarehouseRepository:
         return self.__items.values()
 
 class WarehouseService:
-    def __init__(self,repository: WarehouseRepository):
+    def __init__(self,repository: WarehouseRepository,capacity:float=1000.0):
         self.__repository = repository
+        self.capacity = capacity
 
-    def register_item(self,item):
+    @property
+    def capacity(self):
+        return self.__capacity
+
+    @capacity.setter
+    def capacity(self,value):
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise ValueError("Capacity must be a positive, finite number")
+
+        self.__capacity = value 
+
+    #region Item System
+    def register_item(self,item:StockItemBase):
+        if not isinstance(item,StockItemBase):
+            raise TypeError("Item must be a StockItemBase")
+        if not self.can_store(item):
+            raise ValueError("Not enough warehouse capacity")
+        
         self.__repository.add_item(item)
 
     def add_stock(self,item_id,amount):
         item = self.__repository.find_by_id(item_id)
-        if item:
-            item.increase_quantity(amount)
-            return item
-        raise ValueError(f"Item with {item_id} not found")
+        
+        if item is None:
+            raise ValueError(f"Item with {item_id} not found")
+        
+        if not self.can_add_stock(item,amount):
+            raise ValueError("Not enough warehouse capacity")
+        
+        item.increase_quantity(amount)
+        return item
+        
 
     def remove_stock(self,item_id,amount):
         item = self.__repository.find_by_id(item_id)
+        
         if item:
             item.decrease_quantity(amount)
             return item
+        
         raise ValueError(f"Item with {item_id} not found")
+
+    def can_add_stock(self,item:StockItemBase,amount:int):
+        if not isinstance(item,StockItemBase):
+            raise TypeError("Item must be a StockItemBase")
+        
+        if not isinstance(amount,int):
+            raise TypeError("Amount must be an integer")
+        
+        current_space = item.calculate_storage_requirements()
+        new_space = item.calculate_storage_for_quantity(item.quantity + amount)
+
+        extra_space = new_space - current_space
+        return extra_space <= self.get_available_capacity()
 
     def move_item(self,item_id,new_location):
         item = self.__repository.find_by_id(item_id)
+        
         if item:
             item.location = new_location
             item.update_status()
             return item
+        
         raise ValueError(f"Item with {item_id} not found")
 
-    def get_low_stock(self):
+    def get_low_stock(self) -> list[StockItemBase]:
         return self.__repository.filter_by_status(ItemStatus.LOW_STOCK)
 
-    def get_out_of_stock(self):
+    def get_out_of_stock(self) -> list[StockItemBase]:
         return self.__repository.filter_by_status(ItemStatus.OUT_OF_STOCK)
 
     def search_by_sku(self,sku):
@@ -86,7 +132,36 @@ class WarehouseService:
         for item in items:
             if item.sku == search_sku:
                 return item
+        
+        raise ValueError("SKU not found")
+    #endregion
 
+    #region Capacity
+    def get_used_capacity(self):
+        used = 0.0
+        for i in self.__repository.get_all_item():
+            used += i.calculate_storage_requirements()
+
+        return used
+
+    def get_available_capacity(self):
+        used = self.get_used_capacity()
+        return self.__capacity - used
+
+    def get_warehouse_occupancy(self):
+        used = self.get_used_capacity()
+        return (used / self.__capacity) * 100
+
+    def can_store(self,item:StockItemBase):
+        if not isinstance(item,StockItemBase):
+            raise TypeError("Item should be a StockItemBase")
+
+        required_space = item.calculate_storage_requirements()
+        available_space = self.get_available_capacity()
+
+        return available_space >= required_space
+
+    #endregion
     def generate_report(self):
         items = self.__repository.get_all_item()
         report = []

@@ -1,45 +1,177 @@
-from implementations import StandardItem,FragileItem,ColdChainItem,ProtectionLevel
+from implementations import (
+    StandardItem,
+    FragileItem,
+    ColdChainItem,
+    PackagingType,
+    ProtectionLevel)
+
 from repository import WarehouseRepository,WarehouseService
 
-repo = WarehouseRepository()
-service = WarehouseService(repo)
-
-item1 = StandardItem("SKU-001","Item 1",50,"7-Eleven",low_stack_threshold=10)
-item2 = FragileItem("SKU-002","Item 2",5,"Lawson",10,ProtectionLevel.HIGH,4)
-item3 = ColdChainItem("SKU-003","Item 3",0,"lidl",20,-10,0)
-
-items = [item1,item2,item3]
-
-for i in items:
-    service.register_item(i)
-
-"""
-    Test
-"""
-
-print("--- Report ---")
-report = service.generate_report()
-for r in report:
-    print(r)
+def section(title):
+    print(f"\n{'='*50}")
+    print(title)
+    print(f"\n{'='*50}")
 
 
-print("\n-- Low Stock Items ---")
-low_items = service.get_low_stock()
-for i in low_items:
-    print(f"{i.name} ({i.status.value})")
+def main():
+    section("1. Warehouse initialization")
 
-print("\n--- Add Stock to Item 1 ---")
-service.add_stock(item1.item_id, 20)
-print(f"New Quantity: {item1.quantity}, Status: {item1.status.value}")
+    repo = WarehouseRepository()
+    service = WarehouseService(repo,capacity=100.0)
 
-print("\n--- Remove Stock from Item 1 ---")
-service.remove_stock(item1.item_id, 15)
-print(f"New Quantity: {item1.quantity}, Status: {item1.status.value}")
+    print(f"Warehouse capacity {service.capacity}")
 
-print("\n--- Move Item 2 ---")
-service.move_item(item2.item_id, "BIM")
-print(f"Item 2 New Location: {item2.location}")
+    section("2. Create product")
 
-print("\n--- Search by SKU ---")
-results = service.search_by_sku("sku-002")
-print(f"Result : {results}")
+    keyboard = StandardItem(
+        sku = "SKU-001",
+        name = "Keyboard",
+        quantity = 10,
+        location = "7-Eleven",
+        low_stack_threshold = 5,
+        packaging_type = PackagingType.CARDBOARD,
+        unit_volume = 1.5)
+
+    bottle = FragileItem(
+        sku = "SKU-002",
+        name = "Glass Bottle",
+        quantity = 5,
+        location = "Lawson",
+        low_stack_threshold = 10,
+        protection_level = ProtectionLevel.HIGH,
+        fragility_rating = 5)
+
+    milk = ColdChainItem(
+        sku = "SKU-003",
+        name = "Milk",
+        quantity = 10,
+        location = "Family Mart",
+        low_stack_threshold = 3,
+        min_temperature= -10,
+        max_temperature = 0
+    )
+
+    items = [keyboard,bottle,milk]
+
+    print(f"Created :{[i for i in items]}")
+
+    section("3. Register Product")
+
+    for i in items:
+        if service.can_store(i):
+            service.register_item(i)
+            print(f"Registered: {i.name}")
+        else:
+            print(f"Insufficient capacity: {i.name}")
+
+    section("4. Current inventory")
+
+    for i in repo.get_all_item():
+        print(i.item_description())
+
+    section("5. Storage & Handling")
+
+    for i in repo.get_all_item():
+        print(f"\n Product: {i.name}")
+        print("Storage required: ",i.calculate_storage_requirements())
+        print("Handling: ",i.get_handling_instructions())
+
+    section("6. Special Product Features")
+
+    print("Keyboard packaging: ", keyboard.get_packaging_info())
+    print("Bottle protection: ",bottle.require_extra_protection())
+    print("Milk safe at -5°C", milk.is_temperature_safe(-5))
+    print("Milk safe at 20°C", milk.is_temperature_safe(20))
+
+    section("7. Stock Management")
+
+    print("Keyboard before restock", keyboard.quantity)
+
+    if service.can_add_stock(keyboard,5):
+        service.add_stock(keyboard.item_id,5)
+        print("Keyboard after restock",keyboard.quantity)
+
+    print("Bottle before removal:",bottle.quantity)
+
+    service.remove_stock(bottle.item_id,2)
+
+    print("Bottle after removal",bottle.quantity)
+    print("Bottle status",bottle.status.value)
+
+    section("8. Product Transfer")
+
+    print("Old location:", keyboard.location)
+    service.move_item(keyboard.item_id, "BIM")
+    print("New location:",keyboard.location)
+
+    section("9. Search by SKU")
+
+    result = service.search_by_sku("sku-002")
+    if result is not None:
+        print("Found:",result.item_description())
+
+    section("10. Stock Alerts")
+
+    print("Low stock products:")
+
+    for i in service.get_low_stock():
+        print(f"{i.name}: {i.quantity} units")
+
+    print("Out of stock products:")
+
+    for i in service.get_out_of_stock():
+        print(f"{i.name}")
+
+    print("11. Warehouse Capacity")
+
+    print("Total capacity: ", service.capacity)
+    print("Used capacity: ", service.get_used_capacity())
+    print("Available capacity: ", service.get_available_capacity())
+    print(f"Warehouse occupancy: {service.get_warehouse_occupancy():.2f}%")
+
+    section("12. Inventory Report")
+
+    for i in service.generate_report():
+        print(i)
+
+    section("13. Product Serialization")
+
+    for i in items:
+        print(i.to_dict())
+
+    section("14. Error handling")
+
+    try:
+        service.remove_stock(keyboard.item_id,1000)
+    except ValueError as error:
+        print("Expected stock error:",error)
+
+    try:
+        keyboard.unit_volume -= 5
+    except ValueError as error:
+        print("Expected volume error:", error)
+
+    try:
+        bottle.fragility_rating = 10
+    except ValueError as error:
+        print("Expected rating error:", error)
+
+    section("15. Capacity limit test")
+
+    massive_item = StandardItem(
+        sku = "SKU-999",
+        name = "Massive Item",
+        quantity = 1000,
+        location = "lidl",
+        unit_volume = 5.0
+    )
+
+    try:
+        service.register_item(massive_item)
+    except ValueError as error:
+        print("Expected capacity error:",error)
+
+    section("DEMO FINISHED")
+
+if __name__ == "__main__":
+    main()

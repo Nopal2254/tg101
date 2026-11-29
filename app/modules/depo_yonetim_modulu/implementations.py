@@ -50,8 +50,11 @@ class StandardItem(StockItemBase):
 
         self.__unit_volume = float(value)
 
+    def calculate_storage_for_quantity(self, quantity: int) -> float:
+        return quantity * self.unit_volume
+
     def calculate_storage_requirements(self):
-        return self.quantity * self.unit_volume
+        return self.calculate_storage_for_quantity(self.quantity)
 
     def get_handling_instructions(self):
         return "Handle with care. Store in a dry and clean environment."
@@ -128,8 +131,11 @@ class FragileItem(StockItemBase):
         
         self.__fragility_rating = value
 
+    def calculate_storage_for_quantity(self, quantity: int) -> float:
+        return quantity * 1.5 * self.protection_level.multiplier()
+
     def calculate_storage_requirements(self):
-        return self.quantity * 1.5 * self.protection_level.multiplier()
+        return self.calculate_storage_for_quantity(self.quantity)
 
     def get_handling_instructions(self):
         return "Handle with extreme care. Store in a secure and padded environment."
@@ -198,8 +204,11 @@ class ColdChainItem(StockItemBase):
         
         self.__max_temperature = value
 
+    def calculate_storage_for_quantity(self, quantity: int) -> float:
+        return quantity * 2.0
+
     def calculate_storage_requirements(self):
-        return self.quantity * 2.0  
+        return self.calculate_storage_for_quantity(self.quantity)  
 
     def get_handling_instructions(self):
         return "Store in a temperature-controlled environment. Follow cold chain protocols."

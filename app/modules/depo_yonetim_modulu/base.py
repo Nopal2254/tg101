@@ -178,6 +178,10 @@ class StockItemBase(ABC):
             return True
         return False
 
+    @abstractmethod
+    def calculate_storage_for_quantity(self, quantity:int)-> float:
+        pass
+
     @staticmethod
     def normalize_sku(value):
         return value.upper().strip()
