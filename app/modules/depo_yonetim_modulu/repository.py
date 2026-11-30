@@ -1,9 +1,11 @@
 from base import StockItemBase, ItemStatus
+from implementations import StorageLocation,StorageType,ColdChainItem
 import math
 
 class WarehouseRepository:
     def __init__(self):
         self.__items:dict[int, StockItemBase] = {}
+        self.__locations: dict[str, StorageLocation] = {}
 
     def add_item(self,item: StockItemBase):
         if not isinstance(item,StockItemBase):
@@ -39,7 +41,7 @@ class WarehouseRepository:
 
         return filtered
 
-    def filter_by_location(self,location):
+    def filter_by_location(self,location) -> StockItemBase:
         filtered = []
         for i in self.__items.values():
             if i.location == location:
@@ -48,6 +50,21 @@ class WarehouseRepository:
 
     def get_all_item(self):
         return self.__items.values()
+
+    def add_location(self,location:StorageLocation):
+        if not isinstance(location,StorageLocation):
+            raise TypeError("Location must be StorageLocation")
+
+        if location.location_id in self.__locations:
+            raise ValueError("Location already exist")
+
+        self.__locations[location.location_id] = location
+
+    def find_location(self,location_id:str):
+        return self.__locations.get(location_id.strip().upper())
+
+    def get_all_locations(self):
+        return list(self.__locations.values())
 
 class WarehouseService:
     def __init__(self,repository: WarehouseRepository,capacity:float=1000.0):
@@ -162,6 +179,48 @@ class WarehouseService:
         return available_space >= required_space
 
     #endregion
+
+    #region Storage Location
+    def get_location_used_capacity(self,location_id:str)->float:
+        used = 0.0
+
+        for i in self.__repository.filter_by_location(location_id):
+            used += i.calculate_storage_requirements()
+
+        return used
+
+    def get_location_available_capacity(self,location_id:str):
+        location = self.__repository.find_location(location_id)
+
+        if location == None:
+            raise ValueError("Location not found")
+
+        used = self.get_location_used_capacity(location.location_id)
+        return location.capacity - used
+
+    def can_store_at_location(
+            self,
+            item:StockItemBase,
+            location_id:str
+    )-> bool:
+        location = self.__repository.find_location(location_id)
+
+        if location is None:
+            return False
+
+        if isinstance(item,ColdChainItem):
+            if location.storage_type != StorageType.COLD_CHAIN:
+                return False
+
+            if not item.is_temperature_safe(location.temperature):
+                return False
+
+        required = item.calculate_storage_requirements()
+        available = self.get_location_available_capacity(location_id)
+
+        return required <= available
+    #endregion
+
     def generate_report(self):
         items = self.__repository.get_all_item()
         report = []

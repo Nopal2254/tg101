@@ -3,7 +3,9 @@ from implementations import (
     FragileItem,
     ColdChainItem,
     PackagingType,
-    ProtectionLevel)
+    ProtectionLevel,
+    StorageLocation,
+    StorageType)
 
 from repository import WarehouseRepository,WarehouseService
 
@@ -19,6 +21,12 @@ def main():
     repo = WarehouseRepository()
     service = WarehouseService(repo,capacity=100.0)
 
+    location1 = StorageLocation("A-01", 100, StorageType.STANDARD) 
+    repo.add_location(location1)
+
+    location2 = StorageLocation("C-01",50,StorageType.COLD_CHAIN,-5)
+    repo.add_location(location2)
+
     print(f"Warehouse capacity {service.capacity}")
 
     section("2. Create product")
@@ -27,16 +35,16 @@ def main():
         sku = "SKU-001",
         name = "Keyboard",
         quantity = 10,
-        location = "7-Eleven",
+        location = "A-01",
         low_stack_threshold = 5,
         packaging_type = PackagingType.CARDBOARD,
-        unit_volume = 1.5)
+        unit_volume = 2.0)
 
     bottle = FragileItem(
         sku = "SKU-002",
         name = "Glass Bottle",
         quantity = 5,
-        location = "Lawson",
+        location = "B-01",
         low_stack_threshold = 10,
         protection_level = ProtectionLevel.HIGH,
         fragility_rating = 5)
@@ -45,7 +53,7 @@ def main():
         sku = "SKU-003",
         name = "Milk",
         quantity = 10,
-        location = "Family Mart",
+        location = "C-01",
         low_stack_threshold = 3,
         min_temperature= -10,
         max_temperature = 0
@@ -54,6 +62,10 @@ def main():
     items = [keyboard,bottle,milk]
 
     print(f"Created :{[i for i in items]}")
+
+    section("2.5 StorageLocation Testing")
+    
+    print(service.can_store_at_location(keyboard, "A-01"))
 
     section("3. Register Product")
 

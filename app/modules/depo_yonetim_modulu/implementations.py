@@ -226,3 +226,72 @@ class ColdChainItem(StockItemBase):
         )
     def to_dict(self):
         return super().to_dict()
+
+class StorageType(Enum):
+    STANDARD = "standard"
+    FRAGILE = "fragile"
+    COLD_CHAIN = "cold chain"
+
+class StorageLocation:
+    def __init__(
+            self,
+            location_id:str,
+            capacity:float,
+            storage_type:StorageType,
+            temperature: float | None = None
+            ):
+        self.location_id = location_id
+        self.capacity = capacity
+        self.storage_type = storage_type
+        self.temperature = temperature
+
+    @property
+    def location_id(self):
+        return self.__location_id
+
+    @location_id.setter
+    def location_id(self,value):
+        if not isinstance(value,str) or not value.strip():
+            raise ValueError("Location ID must be non empty string")
+
+        self.__location_id = value.strip().upper()
+
+    @property
+    def capacity(self):
+        return self.__capacity
+
+    @capacity.setter
+    def capacity(self,value):
+        if type(value) not in (int,float):
+            raise TypeError("Cpacity must be either int or float")
+
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError("Capacity must be positive and finite")
+
+        self.__capacity = float(value)
+
+    @property
+    def storage_type(self):
+        return self.__storage
+
+    @storage_type.setter
+    def storage_type(self,value):
+        if not isinstance(value,StorageType):
+            raise TypeError("Storage type must be StorageType")
+        
+        self.__storage_type =value
+    
+    @property
+    def temperature(self):
+        return self.__temperature
+
+    @temperature.setter
+    def temperature(self,value:float | None):
+        if value is not None:
+            if type(value) not in (float,int):
+                raise TypeError("Temperature must be either float or int")
+            
+            if not math.isfinite(value):
+                raise ValueError("Temperature must be finite")
+
+        self.__temperature = value
