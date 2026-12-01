@@ -272,7 +272,7 @@ class StorageLocation:
 
     @property
     def storage_type(self):
-        return self.__storage
+        return self.__storage_type
 
     @storage_type.setter
     def storage_type(self,value):

@@ -1,5 +1,6 @@
 from base import StockItemBase, ItemStatus
 from implementations import StorageLocation,StorageType,ColdChainItem
+from graphviz import Digraph
 import math
 
 class WarehouseRepository:
@@ -88,6 +89,8 @@ class WarehouseService:
             raise TypeError("Item must be a StockItemBase")
         if not self.can_store(item):
             raise ValueError("Not enough warehouse capacity")
+        if not self.can_store_at_location(item,item.location):
+            raise ValueError("Invalid location or insufficient shelf capacity")
         
         self.__repository.add_item(item)
 
@@ -128,14 +131,20 @@ class WarehouseService:
 
     def move_item(self,item_id,new_location):
         item = self.__repository.find_by_id(item_id)
-        
-        if item:
-            item.location = new_location
-            item.update_status()
-            return item
-        
-        raise ValueError(f"Item with {item_id} not found")
 
+        if item is None:
+            raise ValueError(f"Item with {item_id} not found")
+
+        if item.location == new_location:
+            return item
+
+        if not self.can_store_at_location(item,new_location):
+            raise ValueError(f"Cant move {item.name} to {new_location}:"
+                             "insufficient capatity or incompatible location"
+            )
+        item.location = new_location
+        return item
+        
     def get_low_stock(self) -> list[StockItemBase]:
         return self.__repository.filter_by_status(ItemStatus.LOW_STOCK)
 
@@ -221,6 +230,56 @@ class WarehouseService:
         return required <= available
     #endregion
 
+    #region Report & Visualization
+    def generate_inventory_graph(self,filename="warehouse_graph"):
+        dot = Digraph("Warehouse", format="png")
+
+        dot.attr(rankdir="LR")
+        dot.attr("node",shape="box",style="rounded,filled")
+
+        dot.node(
+            "warehouse",
+            "Warehouse Inventory\n"
+            f"Occupancy: {self.get_warehouse_occupancy():.1f}%\n"
+            f"{self.get_used_capacity():.1f} / {self.capacity:.1f}",
+            fillcolor="lightblue"
+        )
+
+        colors = { 
+            ItemStatus.IN_STOCK: "lightgreen",
+            ItemStatus.LOW_STOCK: "khaki",
+            ItemStatus.OUT_OF_STOCK: "red" 
+        }
+
+        for loc in self.__repository.get_all_locations():
+            loc_node = f"loc_{loc.location_id}"
+
+            dot.node(
+                loc_node,
+                f"{loc.location_id} ({loc.storage_type.value})\n"
+                f"Capacity: {loc.capacity}\n",
+                fillcolor="lightgray"
+            )
+
+            dot.edge("warehouse",loc_node)
+
+        for item in self.__repository.get_all_item():
+            loc_node = f"loc_{item.location}"
+            item_node = f"item_{item.item_id}"
+
+            dot.node(
+                item_node,
+                f"{item.item_id}"
+                f"{item.name}\n"
+                f"SKU: {item.sku}\n"
+                f"Quantity: {item.quantity}\n"
+                f"Status: {item.status.value}",
+                fillcolor=colors[item.status]
+            )
+
+            dot.edge(loc_node,item_node)
+        return dot.render(filename=filename,cleanup=True)
+
     def generate_report(self):
         items = self.__repository.get_all_item()
         report = []
@@ -237,3 +296,5 @@ class WarehouseService:
                 "warehouse_occupancy":item.calculate_storage_requirements()
             })
         return report
+
+    #endregion

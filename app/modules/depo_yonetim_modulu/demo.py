@@ -19,13 +19,16 @@ def main():
     section("1. Warehouse initialization")
 
     repo = WarehouseRepository()
-    service = WarehouseService(repo,capacity=100.0)
+    service = WarehouseService(repo,capacity=350.0)
 
     location1 = StorageLocation("A-01", 100, StorageType.STANDARD) 
     repo.add_location(location1)
 
-    location2 = StorageLocation("C-01",50,StorageType.COLD_CHAIN,-5)
+    location2 = StorageLocation("C-01",150,StorageType.COLD_CHAIN,-10)
     repo.add_location(location2)
+
+    location3 = StorageLocation("B-01",100,StorageType.FRAGILE)
+    repo.add_location(location3)
 
     print(f"Warehouse capacity {service.capacity}")
 
@@ -59,7 +62,17 @@ def main():
         max_temperature = 0
     )
 
-    items = [keyboard,bottle,milk]
+    mouse = StandardItem(
+        sku = "SKU-004",
+        name = "Mouse",
+        quantity = 0,
+        location = "A-01",
+        low_stack_threshold = 3,
+        packaging_type = PackagingType.PLASTIC,
+        unit_volume = 1.0
+    )
+
+    items = [keyboard,bottle,milk,mouse]
 
     print(f"Created :{[i for i in items]}")
 
@@ -113,7 +126,7 @@ def main():
     section("8. Product Transfer")
 
     print("Old location:", keyboard.location)
-    service.move_item(keyboard.item_id, "BIM")
+    service.move_item(keyboard.item_id, "A-01")
     print("New location:",keyboard.location)
 
     section("9. Search by SKU")
@@ -182,6 +195,11 @@ def main():
         service.register_item(massive_item)
     except ValueError as error:
         print("Expected capacity error:",error)
+
+    section("16. Warehouse Visualization")
+
+    output_path = service.generate_inventory_graph()
+    print(f"Graph saved to: {output_path}")
 
     section("DEMO FINISHED")
 

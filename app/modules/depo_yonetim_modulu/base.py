@@ -20,6 +20,7 @@ class StockItemBase(ABC):
         if not isinstance(name,str) or not name.strip():
             raise ValueError("Name must be non-empty string")
 
+        # not a big deal now, but if the number of item goes up, the percentage up to
         self.__item_id = random.randint(100000,999999)
         self.__sku = ""
         self.__name = name
