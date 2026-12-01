@@ -1,9 +1,9 @@
 from app.modules.module_1.implementations import (
     Base1SubClass1, Base1SubClass2
 )
-
+from app.modules.module_2.base import OrderItem
 from app.modules.module_2.implementations import (
-    Base2SubClass1, Base2SubClass2
+    InvalidOrderTypeError,StandardOrder,ExpressOrder,CorporateOrder
 )
 
 from app.modules.module_3.implementations import (
@@ -27,12 +27,28 @@ def run_demo():
 
     # Ogrenci 2 (Modul 2)
     base_2 = [
-        Base2SubClass1("parametre3"),
-        Base2SubClass2("parametre4")
+        StandardOrder(
+            123,
+            "Can",
+            [OrderItem("STD-001", 5, 3)],
+            3
+        ),
+        ExpressOrder(
+            1234,
+            "Naofal",
+            [OrderItem("EXP-001", 10, 2)],
+            49.90
+        ),
+        CorporateOrder(
+            1235,
+            "Farman",
+            [OrderItem("CORP-001", 100, 1)],
+            0.10
+        ),
     ]
-    for n in base_2:
-        n.method2()
 
+    for order in base_2:
+        print(order.get_order_summary())
         
     # Ogrenci 3 (Modul 3)
     base_3 = [
