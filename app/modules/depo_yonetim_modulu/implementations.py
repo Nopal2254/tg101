@@ -1,4 +1,4 @@
-from base import StockItemBase
+from .base import StockItemBase
 from enum import Enum
 import math
 

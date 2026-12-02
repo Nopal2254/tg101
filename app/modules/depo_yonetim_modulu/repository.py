@@ -1,5 +1,5 @@
-from base import StockItemBase, ItemStatus
-from implementations import StorageLocation,StorageType,ColdChainItem
+from .base import StockItemBase, ItemStatus
+from .implementations import StorageLocation,StorageType,ColdChainItem
 from graphviz import Digraph
 import math
 
