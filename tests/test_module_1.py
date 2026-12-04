@@ -18,7 +18,7 @@ def test_negative_quantity():
         StandardItem("SKU-002","Mouse",-5,"A-01")
 
 def test_status_change():
-    item = StandardItem("SKU-003","Monitor",20,"B-01",low_stack_threshold=5)
+    item = StandardItem("SKU-003","Monitor",20,"B-01",low_stock_threshold=5)
 
     assert item.status == ItemStatus.IN_STOCK
 
@@ -53,7 +53,7 @@ def test_repository_filter():
 
     item1 = StandardItem("SKU-006","Book",10,"A-01")
 
-    item2 = StandardItem("SKU-007","Pen",2,"B-01",low_stack_threshold=5)
+    item2 = StandardItem("SKU-007","Pen",2,"B-01",low_stock_threshold=5)
 
     repo.add_item(item1)
     repo.add_item(item2)

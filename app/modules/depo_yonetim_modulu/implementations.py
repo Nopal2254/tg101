@@ -11,12 +11,12 @@ class StandardItem(StockItemBase):
     def __init__(self
                  ,sku: str,
                  name:str, quantity:int, location:str,
-                 low_stack_threshold = None,
+                 low_stock_threshold = None,
                  packaging_type:PackagingType = PackagingType.CARDBOARD,
                  unit_volume:float = 1.0
         ):
         super().__init__(
-            sku,name,quantity,location,low_stack_threshold
+            sku,name,quantity,location,low_stock_threshold
         )
 
         self.packaging_type = packaging_type
@@ -97,12 +97,12 @@ class FragileItem(StockItemBase):
                  name:str,
                  quantity:int,
                  location:str,
-                 low_stack_threshold = None,
+                 low_stock_threshold = None,
                  protection_level:ProtectionLevel = ProtectionLevel.LOW,  
                  fragility_rating :int = 1
         ):
         super().__init__(
-            sku,name,quantity,location,low_stack_threshold
+            sku,name,quantity,location,low_stock_threshold
         )
         self.protection_level = protection_level
         self.fragility_rating = fragility_rating # WIP : a function
@@ -164,12 +164,12 @@ class ColdChainItem(StockItemBase):
             name:str,
             quantity:int,
             location:str,
-            low_stack_threshold = None,
+            low_stock_threshold = None,
             min_temperature = -10,
             max_temperature = 0
         ):
         super().__init__(
-            sku,name,quantity,location,low_stack_threshold
+            sku,name,quantity,location,low_stock_threshold
         )
         self.__min_temperature = 0
         self.__max_temperature = 0

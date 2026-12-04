@@ -61,6 +61,14 @@ class WarehouseRepository:
 
         self.__locations[location.location_id] = location
 
+    def remove_location(self,location_id:str):
+        location_id = location_id.strip().upper()
+
+        if location_id not in self.__locations:
+            raise ValueError("Location not found")
+
+        return self.__locations.pop(location_id)
+
     def find_location(self,location_id:str):
         return self.__locations.get(location_id.strip().upper())
 
@@ -93,6 +101,13 @@ class WarehouseService:
             raise ValueError("Invalid location or insufficient shelf capacity")
         
         self.__repository.add_item(item)
+
+    def remove_item(self,item_id:int):
+        item = self.__repository.find_by_id(item_id)
+        if item is None:
+            raise ValueError("Item not found")
+        self.__repository.remove_item(item)
+        return item
 
     def add_stock(self,item_id,amount):
         item = self.__repository.find_by_id(item_id)
@@ -190,6 +205,19 @@ class WarehouseService:
     #endregion
 
     #region Storage Location
+    def add_storage_location(self,location:StorageLocation):
+        self.__repository.add_location(location)
+
+    def remove_storage_location(self,location_id:str):
+        location_id = location_id.strip().upper()
+
+        if self.__repository.filter_by_location(location_id):
+            raise ValueError("Cannot remove location with items stored")
+        
+        if self.__repository.find_location(location_id) is None:
+            raise ValueError("Location not found")
+        
+        return self.__repository.remove_location(location_id)
     def get_location_used_capacity(self,location_id:str)->float:
         used = 0.0
 
@@ -228,6 +256,8 @@ class WarehouseService:
         available = self.get_location_available_capacity(location_id)
 
         return required <= available
+    def get_all_storage_locations(self):
+        return self.__repository.get_all_locations()
     #endregion
 
     #region Report & Visualization
@@ -251,21 +281,25 @@ class WarehouseService:
             ItemStatus.OUT_OF_STOCK: "red" 
         }
 
+        #storage nnode
         for loc in self.__repository.get_all_locations():
             loc_node = f"loc_{loc.location_id}"
+            used = self.get_location_used_capacity(loc.location_id)
 
             dot.node(
                 loc_node,
                 f"{loc.location_id} ({loc.storage_type.value})\n"
-                f"Capacity: {loc.capacity}\n",
+                f"Capacity: {used:.1f}/ {loc.capacity:.1f}\n",
                 fillcolor="lightgray"
             )
 
             dot.edge("warehouse",loc_node)
 
+        #item node
         for item in self.__repository.get_all_item():
             loc_node = f"loc_{item.location}"
             item_node = f"item_{item.item_id}"
+            volume_per_unit = item.calculate_storage_for_quantity(1)
 
             dot.node(
                 item_node,
@@ -273,6 +307,7 @@ class WarehouseService:
                 f"{item.name}\n"
                 f"SKU: {item.sku}\n"
                 f"Quantity: {item.quantity}\n"
+                f"{volume_per_unit:.2f} space/unit\n"
                 f"Status: {item.status.value}",
                 fillcolor=colors[item.status]
             )

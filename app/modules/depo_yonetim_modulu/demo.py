@@ -39,7 +39,7 @@ def main():
         name = "Keyboard",
         quantity = 10,
         location = "A-01",
-        low_stack_threshold = 5,
+        low_stock_threshold = 5,
         packaging_type = PackagingType.CARDBOARD,
         unit_volume = 2.0)
 
@@ -48,7 +48,7 @@ def main():
         name = "Glass Bottle",
         quantity = 5,
         location = "B-01",
-        low_stack_threshold = 10,
+        low_stock_threshold = 10,
         protection_level = ProtectionLevel.HIGH,
         fragility_rating = 5)
 
@@ -57,7 +57,7 @@ def main():
         name = "Milk",
         quantity = 10,
         location = "C-01",
-        low_stack_threshold = 3,
+        low_stock_threshold = 3,
         min_temperature= -10,
         max_temperature = 0
     )
@@ -67,7 +67,7 @@ def main():
         name = "Mouse",
         quantity = 0,
         location = "A-01",
-        low_stack_threshold = 3,
+        low_stock_threshold = 3,
         packaging_type = PackagingType.PLASTIC,
         unit_volume = 1.0
     )
