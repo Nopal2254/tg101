@@ -1,23 +1,28 @@
-# OrderBase soyut sinifi, siparis kalemi(OrderItem) ve hata tiplerinin tanimlari.
+# OrderBase soyut sinifi, siparis kalemi (OrderItem) ve hata tiplerinin tanimlari.
 from abc import ABC, abstractmethod
 from datetime import datetime
+
 
 class OrderError(Exception):
     # Bu moduldeki tum hatalarin ortak taban sinifi (servis katmani bunu yakalar).
     pass
 
+
 class InvalidStatusError(OrderError):
     # Gecersiz siparis durumu veya gecersiz durum gecisi icin hata.
     pass
+
 
 class InvalidItemError(OrderError):
     # Siparise eklenemeyecek gecersiz kalem icin hata.
     pass
 
+
 class OrderItem:
     # Siparisteki tek bir urunu (sku, adet, birim fiyat) temsil eder.
 
     def __init__(self, product_sku, quantity, unit_price):
+        # Kalem ozelliklerini dogrulayarak ic alanlara atar.
         self.product_sku = product_sku
         self.quantity = quantity
         self.unit_price = unit_price
@@ -42,7 +47,7 @@ class OrderItem:
     @quantity.setter
     def quantity(self, value):
         # Adet en az 1 ve tam sayi olmalidir; degilse InvalidItemError firlatir.
-        if not isinstance(value, int) or value < 1:
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
             raise InvalidItemError("Urun adedi 1 veya daha buyuk tam sayi olmalidir.")
         self._quantity = value
 
@@ -54,7 +59,7 @@ class OrderItem:
     @unit_price.setter
     def unit_price(self, value):
         # Birim fiyat 0'dan buyuk olmalidir; degilse InvalidItemError firlatir.
-        if not isinstance(value, (int, float)) or value <= 0:
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
             raise InvalidItemError("Birim fiyat 0'dan buyuk olmalidir.")
         self._unit_price = float(value)
 
@@ -62,6 +67,7 @@ class OrderItem:
     def line_total(self):
         # Kalem tutarini (adet x birim fiyat) hesaplayip dondurur.
         return round(self._quantity * self._unit_price, 2)
+
 
 class OrderBase(ABC):
     # Tum siparis turlerinin ortak ozelliklerini tanimlayan soyut temel sinif.
@@ -75,12 +81,14 @@ class OrderBase(ABC):
     VALID_STATUSES = frozenset(ALLOWED_TRANSITIONS.keys())
 
     def __init__(self, order_id, customer_name, items=None):
+        # Kimlik, musteri ve kalemleri dogrular; toplami alt sinifa hesaplatir.
         self.order_id = order_id
         self.customer_name = customer_name
         self.items = items
         self._total_amount = 0.0
         self._order_date = datetime.now()
         self._status = "created"
+        self._cancellation_reason = None
         self.total_amount = self.calculate_total()
 
     @property
@@ -91,7 +99,7 @@ class OrderBase(ABC):
     @order_id.setter
     def order_id(self, value):
         # Siparis kimligi pozitif tam sayi olmalidir; degilse ValueError firlatir.
-        if not isinstance(value, int) or value < 1:
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
             raise ValueError("order_id pozitif bir tam sayi olmalidir.")
         self._order_id = value
 
@@ -130,7 +138,7 @@ class OrderBase(ABC):
     @total_amount.setter
     def total_amount(self, value):
         # Toplam tutar negatif olamaz; negatifse ValueError firlatir.
-        if not isinstance(value, (int, float)) or value < 0:
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0:
             raise ValueError("Toplam tutar negatif olamaz.")
         self._total_amount = round(float(value), 2)
 
@@ -155,10 +163,24 @@ class OrderBase(ABC):
             )
         self._status = new_status
 
+    @property
+    def cancellation_reason(self):
+        # Iptal edilen siparisin iptal nedenini dondurur (yoksa None).
+        return self._cancellation_reason
+
+    @cancellation_reason.setter
+    def cancellation_reason(self, value):
+        # Iptal nedeni None veya bos olmayan metin olmalidir.
+        if value is not None:
+            if not isinstance(value, str) or not value.strip():
+                raise InvalidItemError("Iptal nedeni bos bir metin olamaz.")
+            value = value.strip()
+        self._cancellation_reason = value
+
     @staticmethod
     def validate_transition(current_status, new_status):
-        # Iki durum arasindaki gecisin haritada izinli olup olmadigini dondurur.
-        return new_status in OrderBase.ALLOWED_TRANSITIONS[current_status]
+        # Iki durum arasindaki gecisin izinli olup olmadigini guvenlice dondurur.
+        return new_status in OrderBase.ALLOWED_TRANSITIONS.get(current_status, set())
 
     @classmethod
     def allowed_statuses(cls):

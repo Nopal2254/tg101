@@ -1,18 +1,22 @@
 # Siparis verilerini sozluk uzerinden yoneten repository katmani.
-from base import OrderBase, OrderError
+from .base import OrderBase, OrderError
+
 
 class DuplicateOrderError(OrderError):
     # Ayni ID ile ikinci kez kayit eklenmek istendiginde firlatilan hata.
     pass
 
+
 class OrderNotFoundError(OrderError):
     # Aranan siparis bulunamadiginda firlatilan hata.
     pass
+
 
 class OrderRepository:
     # Siparis nesnelerini bellekte sozluk olarak saklayan ve sorgulayan sinif.
 
     def __init__(self, storage=None):
+        # Ic sozlugu kurar; verildiyse hazir sozlukteki siparisleri yukler.
         self._orders = {}
         if storage is not None:
             self.load_from_dict(storage)
@@ -49,7 +53,7 @@ class OrderRepository:
         return self._orders[order_id]
 
     def find_by_customer(self, customer_name):
-        # Musteri adina gore siparisleri kismi eslesmeyle listeler.
+        # Musteri adina gore siparisleri buyuk/kucuk harf duyarsiz listeler.
         arama = customer_name.strip().lower()
         return [o for o in self._orders.values() if arama in o.customer_name.lower()]
 
@@ -69,7 +73,7 @@ class OrderRepository:
 
     @staticmethod
     def is_empty(repository):
-        # Verilen repositorda kayit olup olmadigini dondurur.
+        # Verilen repositoda kayit olup olmadigini dondurur.
         return len(repository._orders) == 0
 
     @classmethod
@@ -81,7 +85,7 @@ class OrderRepository:
         return repo
 
     def load_from_dict(self, storage):
-        # Sozluk bicimindeki hazir veriyi repositora yukler.
+        # Sozluk bicimindeki hazir veriyi repositora yukler ve sayiyi dondurur.
         if not isinstance(storage, dict):
             raise OrderError("storage bir sozluk olmalidir.")
         for order in storage.values():
