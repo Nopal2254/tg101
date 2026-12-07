@@ -1,4 +1,4 @@
-from implementations import (
+from .implementations import (
     StandardItem,
     FragileItem,
     ColdChainItem,
@@ -7,7 +7,8 @@ from implementations import (
     StorageLocation,
     StorageType)
 
-from repository import WarehouseRepository,WarehouseService
+#run with python -m app.modules.depo_yonetim_modulu.demo
+from .repository import WarehouseRepository,WarehouseService
 
 def section(title):
     print(f"\n{'='*50}")

@@ -2,6 +2,8 @@ from app.modules.depo_yonetim_modulu.base import StockItemBase,ItemStatus
 from app.modules.depo_yonetim_modulu.repository import WarehouseService,WarehouseRepository,StorageLocation
 from app.modules.depo_yonetim_modulu.implementations import StandardItem,StorageType
 
+
+# test with python -m pytest tests/test_module_1.py -v
 import pytest
 
 def test_create_item():
