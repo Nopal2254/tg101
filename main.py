@@ -22,9 +22,9 @@ def initialize_system():
     warehouse_repo.add_location(StorageLocation("C-01",200,StorageType.COLD_CHAIN,temperature=-5))
 
     #initial items
-    warehouse_repo.add_item(StandardItem("SKU-A01","Keyboard",100,"A-01",low_stock_threshold=10,packaging_type=PackagingType.CARDBOARD,unit_volume=0.5))
-    warehouse_repo.add_item(FragileItem("SKU-B01","Glass Vase",50,"B-01",low_stock_threshold=5,protection_level=ProtectionLevel.MEDIUM,fragility_rating=3))
-    warehouse_repo.add_item(ColdChainItem("SKU-C01","Milk",30,"C-01",low_stock_threshold=5,min_temperature=-10,max_temperature=5))
+    warehouse_service.register_item(StandardItem("SKU-A01","Keyboard",100,"A-01",low_stock_threshold=10,packaging_type=PackagingType.CARDBOARD,unit_volume=0.5))
+    warehouse_service.register_item(FragileItem("SKU-B01","Glass Vase",50,"B-01",low_stock_threshold=5,protection_level=ProtectionLevel.MEDIUM,fragility_rating=3))
+    warehouse_service.register_item(ColdChainItem("SKU-C01","Milk",30,"C-01",low_stock_threshold=5,min_temperature=-10,max_temperature=5))
 
     return warehouse_service
 

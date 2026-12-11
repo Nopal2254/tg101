@@ -74,7 +74,14 @@ class StandardItem(StockItemBase):
         )
 
     def to_dict(self):
-        return super().to_dict()
+        data = super().to_dict()
+
+        data.update({
+            "packaging_type": self.packaging_type.value,
+            "unit_volume": self.unit_volume
+        })
+
+        return data
 
 class ProtectionLevel(Enum):
     HIGH = "high"
@@ -155,7 +162,14 @@ class FragileItem(StockItemBase):
         )
     
     def to_dict(self):
-        return super().to_dict()
+        data = super().to_dict()
+
+        data.update({
+            "protection_level": self.protection_level.value,
+            "fragility_rating": self.fragility_rating
+        })
+
+        return data
 
 class ColdChainItem(StockItemBase):
     def __init__(
@@ -171,6 +185,18 @@ class ColdChainItem(StockItemBase):
         super().__init__(
             sku,name,quantity,location,low_stock_threshold
         )
+        if type(min_temperature) not in (int, float):
+            raise TypeError("Invalid minimum temperature")
+
+        if type(max_temperature) not in (int, float):
+            raise TypeError("Invalid maximum temperature")
+
+        if not all(map(math.isfinite, (min_temperature, max_temperature))):
+            raise ValueError("Temperatures must be finite")
+
+        if min_temperature >= max_temperature:
+            raise ValueError("Invalid temperature range")
+
         self.__min_temperature = 0
         self.__max_temperature = 0
 
@@ -224,8 +250,16 @@ class ColdChainItem(StockItemBase):
             quantity=data["quantity"],
             location=data["location"],
         )
+    
     def to_dict(self):
-        return super().to_dict()
+        data = super().to_dict()
+
+        data.update({
+            "min_temperature": self.min_temperature.value,
+            "max_temperature": self.max_temperature
+        })
+
+        return data
 
 class StorageType(Enum):
     STANDARD = "standard"

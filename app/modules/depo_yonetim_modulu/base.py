@@ -76,10 +76,12 @@ class StockItemBase(ABC):
         return self.__location
 
     @location.setter
-    def location(self,value):
-        if not isinstance(value,str):
-            raise TypeError("Location must be string")
-        self.__location = value
+    def location(self, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Invalid location")
+
+        self.__location = value.strip().upper()
+        
     #Quantity
     @property
     def quantity(self):
@@ -117,6 +119,7 @@ class StockItemBase(ABC):
         if value < 0:
             raise ValueError("Number must be positive")
         self.__low_stock_threshold = value
+        self.update_status()
 
     @abstractmethod
     def calculate_storage_requirements(self) -> float:

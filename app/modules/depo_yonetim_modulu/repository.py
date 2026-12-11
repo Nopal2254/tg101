@@ -1,5 +1,5 @@
 from .base import StockItemBase, ItemStatus
-from .implementations import StorageLocation,StorageType,ColdChainItem
+from .implementations import StorageLocation,StorageType,ColdChainItem,StandardItem,FragileItem
 from graphviz import Digraph
 import math
 
@@ -30,9 +30,14 @@ class WarehouseRepository:
         item = self.__items.get(item_id)
         return item
 
-    def find_by_sku(self,sku):
-        item = self.__items.get(sku)
-        return item
+    def find_by_sku(self, sku):
+        sku = StockItemBase.normalize_sku(sku)
+
+        for item in self.__items.values():
+            if item.sku == sku:
+                return item
+
+        return None
 
     def filter_by_status(self, status:ItemStatus):
         filtered = []
@@ -95,6 +100,8 @@ class WarehouseService:
     def register_item(self,item:StockItemBase):
         if not isinstance(item,StockItemBase):
             raise TypeError("Item must be a StockItemBase")
+        if self.__repository.find_by_sku(item.sku) is not None:
+            raise ValueError("SKU already exists")
         if not self.can_store(item):
             raise ValueError("Not enough warehouse capacity")
         if not self.can_store_at_location(item,item.location):
@@ -131,20 +138,28 @@ class WarehouseService:
         
         raise ValueError(f"Item with {item_id} not found")
 
-    def can_add_stock(self,item:StockItemBase,amount:int):
-        if not isinstance(item,StockItemBase):
+    def can_add_stock(self, item: StockItemBase, amount: int):
+        if not isinstance(item, StockItemBase):
             raise TypeError("Item must be a StockItemBase")
-        
-        if not isinstance(amount,int):
-            raise TypeError("Amount must be an integer")
-        
-        current_space = item.calculate_storage_requirements()
-        new_space = item.calculate_storage_for_quantity(item.quantity + amount)
 
-        extra_space = new_space - current_space
-        return extra_space <= self.get_available_capacity()
+        if type(amount) is not int:
+            raise TypeError("Amount must be an integer")
+
+        if amount < 0:
+            raise ValueError("Amount must be non-negative")
+
+        extra_space = item.calculate_storage_for_quantity(amount)
+
+        return (
+            extra_space <= self.get_available_capacity()
+            and extra_space <= self.get_location_available_capacity(
+                item.location
+            )
+        )
 
     def move_item(self,item_id,new_location):
+        new_location = new_location.strip().upper()
+
         item = self.__repository.find_by_id(item_id)
 
         if item is None:
@@ -247,8 +262,19 @@ class WarehouseService:
         if location is None:
             return False
 
-        if isinstance(item,ColdChainItem):
+        if isinstance(item, StandardItem):
+            if location.storage_type != StorageType.STANDARD:
+                return False
+
+        elif isinstance(item, FragileItem):
+            if location.storage_type != StorageType.FRAGILE:
+                return False
+
+        elif isinstance(item, ColdChainItem):
             if location.storage_type != StorageType.COLD_CHAIN:
+                return False
+
+            if location.temperature is None:
                 return False
 
             if not item.is_temperature_safe(location.temperature):
