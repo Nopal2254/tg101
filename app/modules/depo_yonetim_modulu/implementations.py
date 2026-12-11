@@ -255,7 +255,7 @@ class ColdChainItem(StockItemBase):
         data = super().to_dict()
 
         data.update({
-            "min_temperature": self.min_temperature.value,
+            "min_temperature": self.min_temperature,
             "max_temperature": self.max_temperature
         })
 
