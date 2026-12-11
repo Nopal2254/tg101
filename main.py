@@ -77,7 +77,7 @@ def display_menu():
     print("0. Cikis")
     return input("Secmenizi yapin: ").strip()
 
-
+#region Warehouse
 # ============================================================
 # Module 1 - Warehouse
 # ============================================================
@@ -266,8 +266,9 @@ def storage_location_manager(warehouse_service: WarehouseService):
                 print("Gecersiz Secim")
         except (ValueError, TypeError) as error:
             print(f"Hata: {error}")
+#endregion
 
-
+#region Order
 # ============================================================
 # Module 2 - Order (Siparis Yonetim Modulu)
 # ============================================================
@@ -538,7 +539,9 @@ def run_order_module(order_service: OrderService):
         else:
             print("Gecersiz Secim")
 
+#endregion
 
+#region main app
 # ============================================================
 # Main App
 # ============================================================
@@ -570,3 +573,4 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         print(f"Error {error}")
+#endregion
