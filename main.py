@@ -1,8 +1,8 @@
 from app.modules.module_1.implementations import (
     Base1SubClass1, Base1SubClass2
 )
-from app.modules.module_2.base import OrderItem
-from app.modules.module_2.implementations import (
+from app.modules.SiparisYonetimModulu.base import OrderItem
+from app.modules.SiparisYonetimModulu.implementations import (
     InvalidOrderTypeError,StandardOrder,ExpressOrder,CorporateOrder
 )
 

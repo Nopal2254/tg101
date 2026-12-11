@@ -3,19 +3,19 @@ from datetime import date
 
 import pytest
 
-from app.modules.module_2.base import (
+from app.modules.SiparisYonetimModulu.base import (
     OrderItem, OrderBase, OrderError, InvalidStatusError
 )
-from app.modules.module_2.implementations import (
+from app.modules.SiparisYonetimModulu.implementations import (
     StandardOrder, ExpressOrder, CorporateOrder
 )
-from app.modules.module_2.repository import (
+from app.modules.SiparisYonetimModulu.repository import (
     OrderRepository, DuplicateOrderError, OrderNotFoundError
 )
-from app.modules.module_2.service import (
+from app.modules.SiparisYonetimModulu.service import (
     OrderService, InsufficientStockError, UnknownOrderTypeError, EmptyOrderError
 )
-from app.modules.module_2.json_repository import (
+from app.modules.SiparisYonetimModulu.json_repository import (
     JsonOrderRepository, SerializationError
 )
 

@@ -1,17 +1,17 @@
 
-from app.modules.module_2.base import (
+from app.modules.SiparisYonetimModulu.base import (
     OrderBase, OrderItem, OrderError, InvalidStatusError, InvalidItemError
 )
-from app.modules.module_2.implementations import (
+from app.modules.SiparisYonetimModulu.implementations import (
     StandardOrder, ExpressOrder, CorporateOrder, InvalidOrderTypeError
 )
-from app.modules.module_2.repository import (
+from app.modules.SiparisYonetimModulu.repository import (
     OrderRepository, DuplicateOrderError, OrderNotFoundError
 )
-from app.modules.module_2.service import (
+from app.modules.SiparisYonetimModulu.service import (
     OrderService, InsufficientStockError, EmptyOrderError, UnknownOrderTypeError
 )
-from app.modules.module_2.json_repository import (JsonOrderRepository, SerializationError)
+from app.modules.SiparisYonetimModulu.json_repository import (JsonOrderRepository, SerializationError)
 __all__ = [
     "OrderBase", "OrderItem", "OrderError", "InvalidStatusError", "InvalidItemError",
     "StandardOrder", "ExpressOrder", "CorporateOrder", "InvalidOrderTypeError",
