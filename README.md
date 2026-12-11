@@ -78,6 +78,12 @@ Modül 1:
 python -m app.modules.depo_yonetim_modulu.demo
 ```
 
+Modül 2:
+
+```bash
+python -m app.modules.SiparisYonetimModulu.demo
+```
+
 ### Birim Testleri
 
 Tüm testlerin çalıştırılması:
@@ -90,6 +96,12 @@ Modül 1 testlerinin çalıştırılması:
 
 ```bash
 python -m pytest tests/test_module_1.py -v
+```
+
+Modül 2 testlerinin çalıştırılması:
+
+```bash
+python -m pytest tests/test_module_2.py -v
 ```
 
 ## Modüller ve Öğrenci Katkıları
