@@ -175,6 +175,8 @@ class WarehouseService:
                 return item
         
         raise ValueError("SKU not found")
+    def get_all_items(self):
+        return list(self.__repository.get_all_item())
     #endregion
 
     #region Capacity

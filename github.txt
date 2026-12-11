@@ -1,0 +1,19 @@
+Ekip No: 28
+Ekip Adı: Toplam GNO 1.1
+
+GitHub Repository:
+https://github.com/Nopal2254/tg101
+
+Ekip Üyeleri:
+
+1. Naufal Daffa
+   GitHub: Nopal2254
+
+2. [Ad Soyad]
+   GitHub: [Kullanıcı Adı]
+
+3. [Ad Soyad]
+   GitHub: [Kullanıcı Adı]
+
+4. [Ad Soyad]
+   GitHub: [Kullanıcı Adı]

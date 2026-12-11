@@ -95,6 +95,8 @@ def display_item_n_stock_manager():
     print("2. Add Stock")
     print("3. Remove Stock")
     print("4. Move Stock")
+    print("5. Remove Item")
+    print("6. List All Items")
     print("0. Back to Menu")
 
     return input("Secmenizi yapin: ").strip()
@@ -130,12 +132,12 @@ def item_n_stock_manager(warehouse_service:WarehouseService):
             elif choice == "5":
                 item_id = int(input("Item ID: "))
 
-                item = warehouse_service.delete_item(item_id)
+                item = warehouse_service.remove_item(item_id)
                 print(f"Deleted: {item.item_description()}")
 
             elif choice == "6":
                 for item in warehouse_service.get_all_items():
-                    print(item)
+                    print(item.item_description())
 
             elif choice == "0":
                 return
