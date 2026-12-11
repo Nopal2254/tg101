@@ -15,7 +15,7 @@ Nesne Yönelimli Programlama Dersi Projesi
 | Öğrenci | Sorumlu Modül |
 |---|---|
 | Naufal Daffa | Modül 1 – Depo ve Stok Yönetimi |
-| [Babajan Yalkapov | Modül 2 - Siparis Yonetimi|
+| Babajan Yalkapov | Modül 2 - Siparis Yonetimi|
 | [Öğrenci 3] | Modül 3 |
 | [Öğrenci 4] | Modül 4 |
 
@@ -120,9 +120,33 @@ Modülün temel özellikleri:
 | `test_module_1.py` | Birim testleri |
 | `main.py` | Modül 1 entegrasyonu |
 
-### Modül 2
+### Modül 2 – Sipariş Yönetimi
 
-**Geliştirici:** [Babajan Yalkapov]
+**Geliştirici:** Babajan Yalkapov
+
+Modülün temel özellikleri:
+
+- Sipariş oluşturma (standard, express, corporate türleri)
+- Türe göre tutar hesaplama (ekspres ücreti, kurumsal indirim)
+- Sipariş durum yönetimi (created → approved → packed / cancelled)
+- Paketlenmiş siparişin iptalini engelleme kuralı
+- Onay sırasında stok kontrolü (order → warehouse entegrasyon köprüsü)
+- JSON dosyasına kalıcı sipariş kaydı (serileştirme / geri yükleme)
+- Müşteriye göre listeleme, toplam harcama ve günlük/durum/tür bazlı raporlar
+- Eşik tutar filtresi, aktif sipariş listesi, en çok harcayan müşteriler
+
+**Yazılan dosyalar ve sınıflar:**
+
+| Dosya | Sınıflar / İçerik |
+|---|---|
+| `base.py` | OrderBase (ABC), OrderItem; OrderError, InvalidStatusError, InvalidItemError |
+| `implementations.py` | StandardOrder, ExpressOrder, CorporateOrder, InvalidOrderTypeError |
+| `repository.py` | OrderRepository, DuplicateOrderError, OrderNotFoundError |
+| `json_repository.py` | JsonOrderRepository, SerializationError (JSON kalıcılığı) |
+| `service.py` | OrderService, InsufficientStockError, EmptyOrderError, UnknownOrderTypeError |
+| `demo.py` | Modülün örnek kullanım senaryosu |
+| `__init__.py` | Paket yapılandırması |
+| `test_module_2.py` | Birim testleri (61 test) |
 
 ### Modül 3
 
