@@ -1,4 +1,3 @@
-# Siparis is kurallarini iceren servis katmani (onay, paketleme, iptal, rapor).
 from datetime import date
 
 from .base import OrderItem, OrderError, InvalidStatusError
@@ -7,22 +6,18 @@ from .repository import OrderRepository, OrderNotFoundError
 
 
 class InsufficientStockError(OrderError):
-    # Onay sirasinda stogun yetersiz veya kontrol edilemez oldugu durumlar icin hata.
     pass
 
 
 class EmptyOrderError(OrderError):
-    # Kalem icerme(ye)n siparis islemlerinde kullanilan hata.
     pass
 
 
 class UnknownOrderTypeError(OrderError):
-    # Desteklenmeyen siparis turu secildiginde firlatilan hata.
     pass
 
 
 class OrderService:
-    # Siparis olusturma ve yasam dongusu islemlerini yoneten servis sinifi.
 
     ORDER_TYPES = {
         "standard": StandardOrder,
@@ -31,36 +26,30 @@ class OrderService:
     }
 
     def __init__(self, repository=None, stock_checker=None):
-        # Servise bagli repository ve (opsiyonel) stok kontrolcusunu kurar.
         self.repository = repository if repository is not None else OrderRepository()
         self.stock_checker = stock_checker
 
     @property
     def repository(self):
-        # Servisin kullandigi repository ornegini dondurur.
         return self._repository
 
     @repository.setter
     def repository(self, value):
-        # Repository bir OrderRepository ornegi olmalidir.
         if not isinstance(value, OrderRepository):
             raise OrderError("repository bir OrderRepository ornegi olmalidir.")
         self._repository = value
 
     @property
     def stock_checker(self):
-        # Depo modulune baglanan stok kontrol fonksiyonunu dondurur.
         return self._stock_checker
 
     @stock_checker.setter
     def stock_checker(self, value):
-        # Stok kontrolcusu None veya cagirilabilir bir nesne olmalidir.
         if value is not None and not callable(value):
             raise OrderError("stock_checker cagirilabilir bir fonksiyon/nesne olmalidir.")
         self._stock_checker = value
 
     def create_order(self, order_type, order_id, customer_name, items=None, **extra):
-        # Tur adina gore dogru alt sinifta siparis uretir ve repoya kaydeder.
         if items is not None and len(items) == 0:
             raise EmptyOrderError("Siparis en az bir kalem icermelidir.")
         anahtar = str(order_type).strip().lower()
@@ -76,7 +65,6 @@ class OrderService:
         return order
 
     def approve_order(self, order_id, approver_name=None):
-        # Siparisi stok kontrolunden gecirerek onaylar (order -> warehouse koprusu).
         order = self._repository.find_by_id(order_id)
         if len(order.items) == 0:
             raise EmptyOrderError("Kalemsiz siparis onaylanamaz.")
@@ -98,7 +86,6 @@ class OrderService:
         return order
 
     def pack_order(self, order_id):
-        # Sadece onaylanmis siparisi paketlenmis durumuna gecirir.
         order = self._repository.find_by_id(order_id)
         if order.status != "approved":
             raise InvalidStatusError(
@@ -108,7 +95,6 @@ class OrderService:
         return order
 
     def cancel_order(self, order_id, reason=None):
-        # Paketlenmemis siparisi gecerli bir nedenle iptal eder.
         order = self._repository.find_by_id(order_id)
         if order.status == "packed":
             raise InvalidStatusError("Paketlenmis siparis iptal edilemez.")
@@ -117,25 +103,21 @@ class OrderService:
         return order
 
     def add_item_to_order(self, order_id, product_sku, quantity, unit_price):
-        # Acik durumdaki siparise yeni kalem ekler ve toplami gunceller.
         order = self._repository.find_by_id(order_id)
         kalem = OrderItem(product_sku, quantity, unit_price)
         order.add_item(kalem)
         return order
 
     def get_packed_orders(self):
-        # Kargo modulune devredilebilecek paketlenmis siparisleri listeler.
         return self._repository.find_by_status("packed")
 
     def list_orders_by_customer(self, customer_name):
-        # Musteri adina kayitli siparisleri listeler; yoksa hata firlatir.
         sonuclar = self._repository.find_by_customer(customer_name)
         if not sonuclar:
             raise OrderNotFoundError(f"'{customer_name}' adina siparis bulunamadi.")
         return sonuclar
 
     def customer_total_spending(self, customer_name):
-        # Musterinin iptal haric toplam harcamasini ozet olarak dondurur.
         siparisler = self._repository.find_by_customer(customer_name)
         harcanan = sum(o.total_amount for o in siparisler if o.status != "cancelled")
         return {
@@ -145,7 +127,6 @@ class OrderService:
         }
 
     def daily_report(self, report_date=None):
-        # Verilen gunun siparis sayisi, durum dagilimi ve cirosini raporlar.
         if report_date is None:
             report_date = date.today()
         gunluk = [
@@ -165,7 +146,6 @@ class OrderService:
         return rapor
 
     def status_report(self):
-        # Durum bazinda siparis sayisi ve toplam tutar raporu uretir.
         rapor = {}
         for order in self._repository.all_orders():
             if order.status not in rapor:
@@ -178,7 +158,6 @@ class OrderService:
         return rapor
 
     def type_revenue_report(self):
-        # Siparis turu bazinda siparis sayisi ve ciro raporu uretir.
         rapor = {}
         for order in self._repository.all_orders():
             tur = type(order).__name__
@@ -192,7 +171,6 @@ class OrderService:
         return rapor
 
     def orders_in_date_range(self, start_date, end_date):
-        # Verilen iki tarih araligina dusen siparisleri listeler.
         for deger, ad in ((start_date, "baslangic"), (end_date, "bitis")):
             if not hasattr(deger, "year"):
                 raise OrderError(f"{ad} tarihi bir date/datetime olmalidir.")
@@ -204,7 +182,6 @@ class OrderService:
         ]
 
     def average_order_value(self):
-        # Iptal edilenler haric siparislerin ortalama tutarini dondurur.
         gecerli = [
             o.total_amount for o in self._repository.all_orders()
             if o.status != "cancelled"
@@ -214,7 +191,6 @@ class OrderService:
         return round(sum(gecerli) / len(gecerli), 2)
 
     def top_customers(self, limit=3):
-        # En cok harcama yapan musterileri harcama tutarina gore siralar.
         harcamalar = {}
         for order in self._repository.all_orders():
             if order.status == "cancelled":
@@ -236,7 +212,6 @@ class OrderService:
         return sorted(musteri_set)
 
     def largest_active_order(self):
-        # Tutari en yuksek aktif siparisi dondurur; yoksa None dondurur.
         aktif = [
             o for o in self._repository.all_orders()
             if o.status != "cancelled"
@@ -247,10 +222,8 @@ class OrderService:
 
     @staticmethod
     def summarize_all(orders):
-        # Verilen siparis listesinin ozet sozluklerini uretir (cok bicimlilik).
         return [o.get_order_summary() for o in orders]
 
     @classmethod
     def with_default_repo(cls):
-        # Bos bir repository ile yeni servis ornegi olusturur.
         return cls(repository=OrderRepository())

@@ -1,4 +1,3 @@
-# Siparis verilerini JSON dosyasinda kalici olarak saklayan repository.
 import json
 import os
 from datetime import datetime
@@ -9,12 +8,10 @@ from .repository import OrderRepository
 
 
 class SerializationError(OrderError):
-    # Siparis verisi JSON'a cevrilemediginde veya okunamadiginda firlatilan hata.
     pass
 
 
 class JsonOrderRepository(OrderRepository):
-    # Siparisleri bellekte tutan ve JSON dosyasina yazip okuyan repository.
 
     TYPE_MAP = {
         "standard": StandardOrder,
@@ -28,24 +25,20 @@ class JsonOrderRepository(OrderRepository):
     }
 
     def __init__(self, storage=None, file_path="orders.json"):
-        # Ust sinif kurulumuna ek olarak hedef JSON dosya yolunu belirler.
         self.file_path = file_path
         super().__init__(storage)
 
     @property
     def file_path(self):
-        # Kalici kaydin yazilacagi JSON dosya yolunu dondurur.
         return self._file_path
 
     @file_path.setter
     def file_path(self, value):
-        # Dosya yolu bos olmayan bir metin olmalidir.
         if not isinstance(value, str) or not value.strip():
             raise OrderError("Dosya yolu bos olamaz.")
         self._file_path = value.strip()
 
     def order_to_dict(self, order):
-        # Bir siparis nesnesini JSON'a yazilabilir sozluge cevirir.
         ozet = order.get_order_summary()
         tur = ozet.get("type")
         extra_alan = self.EXTRA_FIELD_MAP.get(tur)
@@ -68,7 +61,6 @@ class JsonOrderRepository(OrderRepository):
         }
 
     def dict_to_order(self, data):
-        # Sozluk bicimindeki kayittan gecerli durum gecisleriyle siparis kurar.
         if not isinstance(data, dict):
             raise SerializationError("Kayit bir sozluk olmalidir.")
         tur = str(data.get("type", "")).strip().lower()
@@ -104,7 +96,6 @@ class JsonOrderRepository(OrderRepository):
         return siparis
 
     def save_to_file(self):
-        # Tum siparisleri JSON dosyasina yazarak kalici hale getirir.
         veri = [self.order_to_dict(o) for o in self.all_orders()]
         try:
             with open(self._file_path, "w", encoding="utf-8") as dosya:
@@ -114,7 +105,6 @@ class JsonOrderRepository(OrderRepository):
         return len(veri)
 
     def load_from_file(self):
-        # JSON dosyasindaki kayitlari okuyup repositora yukler.
         if not os.path.exists(self._file_path):
             raise SerializationError(f"Dosya bulunamadi: {self._file_path}")
         try:
@@ -132,7 +122,6 @@ class JsonOrderRepository(OrderRepository):
 
     @staticmethod
     def parse_date(iso_metin):
-        # 'YYYY-AA-GG saat:dakika' bicimindeki metni datetime'a cevirir.
         try:
             return datetime.fromisoformat(str(iso_metin))
         except ValueError as hata:
@@ -140,7 +129,6 @@ class JsonOrderRepository(OrderRepository):
 
     @classmethod
     def from_file(cls, file_path):
-        # Verilen dosyadan doldurulmus yeni repository ornegini uretir.
         repo = cls(file_path=file_path)
         repo.load_from_file()
         return repo

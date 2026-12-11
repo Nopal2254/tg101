@@ -1,4 +1,3 @@
-# Sadece Siparis Yonetim Modulu'nun servislerini kullanilan calisir senaryo demo'su.
 from .base import OrderItem
 from .implementations import StandardOrder, ExpressOrder, CorporateOrder
 from .repository import OrderRepository
@@ -6,12 +5,10 @@ from .service import OrderService
 
 
 def kalem(sku, adet, fiyat):
-    # Demo icinde hizli siparis kalemi ureten yardimci fonksiyon.
     return OrderItem(sku, adet, fiyat)
 
 
 def hata_denemesi(baslik, fonksiyon):
-    # Calistirilan islemin beklenen hatasini yakalayip mesajini yazdirir.
     try:
         fonksiyon()
         print(f"{baslik}: hata bekleniyordu ama olusmadi!")
@@ -20,7 +17,6 @@ def hata_denemesi(baslik, fonksiyon):
 
 
 def run_demo():
-    # Modulun tum servislerini adim adim sergileyen ana senaryo.
     svc = OrderService()
 
     print("=== 1. Siparis Olusturma (3 tur - cok bicimlilik) ===")
@@ -42,7 +38,6 @@ def run_demo():
     svc.cancel_order(2, reason="Musteri vazgecti")
     print("2 numarali siparis durumu:", svc.repository.find_by_id(2).status)
 
-    # Paketlenmis siparisi iptal etme denemesi: kural disi, hata yakalanir.
     hata_denemesi("Paketlenmis iptal denemesi", lambda: svc.cancel_order(1))
 
     print("=== 4. Gecersiz girisler ===")
