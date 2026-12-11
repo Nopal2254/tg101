@@ -15,7 +15,9 @@ from app.modules.module_2.repository import (
 from app.modules.module_2.service import (
     OrderService, InsufficientStockError, UnknownOrderTypeError, EmptyOrderError
 )
-
+from app.modules.module_2.json_repository import (
+    JsonOrderRepository, SerializationError
+)
 
 @pytest.fixture
 def tek_kalem():
@@ -268,3 +270,204 @@ def test_gunluk_rapor_dogrulugu():
     assert rapor["total_orders"] == 1
     assert rapor["by_status"]["created"] == 1
     assert rapor["total_revenue"] == pytest.approx(100.0)
+
+
+@pytest.fixture
+def karisik_servis():
+    # Cesitli tur ve durumlarda siparisi bulunan hazir servis kurar.
+    svc = OrderService()
+    svc.create_order("standard", 201, "Ali", [kalem_yap("S-1", 2, 100.0)])
+    svc.create_order("express", 202, "Ali", [kalem_yap("E-1", 1, 300.0)], express_fee=20.0)
+    svc.create_order("corporate", 203, "Ayse", [kalem_yap("C-1", 10, 20.0)], discount_rate=0.10)
+    svc.approve_order(201)
+    svc.pack_order(201)
+    svc.cancel_order(202, reason="Musteri iptal etti")
+    return svc
+
+
+# ---------- 7. JSON REPOSITORY TESTLERI ----------
+
+def test_json_kaydet_ve_geri_yukle(tmp_path, karisik_servis):
+    # Kaydedilen siparisler dosyadan ayni ozelliklerle geri yuklenir.
+    dosya = str(tmp_path / "orders.json")
+    repo = JsonOrderRepository(file_path=dosya)
+    for order in karisik_servis.repository.all_orders():
+        repo.add(order)
+    kayit_sayisi = repo.save_to_file()
+
+    geri = JsonOrderRepository.from_file(dosya)
+    assert kayit_sayisi == 3
+    assert geri.count == 3
+    assert geri.find_by_id(201).status == "packed"
+    assert geri.find_by_id(202).status == "cancelled"
+    assert geri.find_by_id(202).cancellation_reason == "Musteri iptal etti"
+    assert geri.find_by_id(203).customer_name == "Ayse"
+
+def test_json_geri_yuklenen_tutar_ayni(tmp_path, karisik_servis):
+    # Serilestirip geri yuklenen siparisin tutari degismez.
+    dosya = str(tmp_path / "orders.json")
+    repo = JsonOrderRepository(file_path=dosya)
+    repo.add(karisik_servis.repository.find_by_id(203))
+    repo.save_to_file()
+    geri = JsonOrderRepository.from_file(dosya)
+    assert geri.find_by_id(203).total_amount == pytest.approx(180.0)
+
+def test_json_bulunmayan_dosya_hatasi(tmp_path):
+    # Olmayan dosyadan okuma denemesi SerializationError firlatir.
+    repo = JsonOrderRepository(file_path=str(tmp_path / "yok.json"))
+    with pytest.raises(SerializationError):
+        repo.load_from_file()
+
+def test_json_gecersiz_tur_redi(tmp_path):
+    # Dosyadaki bilinmeyen siparis turu SerializationError firlatir.
+    repo = JsonOrderRepository(file_path=str(tmp_path / "bozuk.json"))
+    with open(repo.file_path, "w", encoding="utf-8") as dosya:
+        dosya.write('[{"type": "ufo", "order_id": 1, "customer_name": "X", "items": []}]')
+    with pytest.raises(SerializationError):
+        repo.load_from_file()
+
+def test_json_eksik_alan_hatasi(tmp_path):
+    # order_id alani eksik kayit SerializationError firlatir.
+    repo = JsonOrderRepository(file_path=str(tmp_path / "eksik.json"))
+    with open(repo.file_path, "w", encoding="utf-8") as dosya:
+        dosya.write('[{"type": "standard", "customer_name": "X", "items": []}]')
+    with pytest.raises(SerializationError):
+        repo.load_from_file()
+
+def test_json_bos_dosya_yolu_reddedilir():
+    # Bos dosya yolu verildiginde OrderError firlatir.
+    with pytest.raises(OrderError):
+        JsonOrderRepository(file_path="   ")
+
+def test_parse_date_gecersiz_metin():
+    # Gecersiz tarih metni SerializationError firlatir.
+    with pytest.raises(SerializationError):
+        JsonOrderRepository.parse_date("31.31.2026")
+
+def test_parse_date_gecerli():
+    # ISO bicimli metin datetime nesnesine sorunsuz donusturulur.
+    sonuc = JsonOrderRepository.parse_date("2026-12-11T10:30:00")
+    assert sonuc.year == 2026 and sonuc.minute == 30
+
+# ---------- 8. RAPOR SERVISLERI TESTLERI ----------
+
+def test_durum_raporu_dogrulugu(karisik_servis):
+    # Durum raporu her durum icin dogru sayi ve tutar verir.
+    rapor = karisik_servis.status_report()
+    assert rapor["packed"]["count"] == 1
+    assert rapor["packed"]["amount"] == pytest.approx(200.0)
+    assert rapor["cancelled"]["count"] == 1
+    assert rapor["cancelled"]["amount"] == 0.0
+    assert rapor["created"]["count"] == 1
+
+def test_tur_ciro_raporu(karisik_servis):
+    # Tur raporu express iptalinin cirodan dustugunu dogru yansitir.
+    rapor = karisik_servis.type_revenue_report()
+    assert rapor["StandardOrder"]["revenue"] == pytest.approx(200.0)
+    assert rapor["ExpressOrder"]["count"] == 1
+    assert rapor["ExpressOrder"]["revenue"] == 0.0
+    assert rapor["CorporateOrder"]["revenue"] == pytest.approx(180.0)
+
+def test_tarih_araligi_listesi(karisik_servis):
+    # Bugunun tarihiyle arama tum bugunku siparisleri bulur.
+    bugun = date.today()
+    sonuc = karisik_servis.orders_in_date_range(bugun, bugun)
+    assert len(sonuc) == 3
+
+def test_tarih_araligi_gecersiz_sira():
+    # Baslangic bitisten sonra geldiginde hata firlatir.
+    svc = OrderService()
+    with pytest.raises(OrderError):
+        svc.orders_in_date_range(date(2026, 12, 2), date(2026, 12, 1))
+
+def test_tarih_araligi_gecersiz_tip():
+    # Date olmayan deger verilince hata firlatir.
+    svc = OrderService()
+    with pytest.raises(OrderError):
+        svc.orders_in_date_range("2026-12-01", date.today())
+
+def test_ortalama_siparis_tutari(karisik_servis):
+    # Ortalama tutar yalnizca gecerli siparislerden hesaplanir.
+    # (200.0 + 180.0) / 2 = 190.0
+    assert karisik_servis.average_order_value() == pytest.approx(190.0)
+
+def test_ortalama_bos_reposta_sifir():
+    # Hic gecerli siparis yoksa ortalama 0.0 doner.
+    svc = OrderService()
+    assert svc.average_order_value() == 0.0
+
+def test_en_cok_harcayan_musteriler(karisik_servis):
+    # Musteriler harcamalarina gore azalan sirada listelenir.
+    siralama = karisik_servis.top_customers(limit=2)
+    assert len(siralama) == 2
+    assert siralama[0]["customer"] == "Ali"
+    assert siralama[0]["total_spending"] == pytest.approx(200.0)
+    assert siralama[1]["customer"] == "Ayse"
+
+# ---------- 9. YARDIMCI METOT TESTLERI ----------
+
+def test_beklenen_teslim_tarihi():
+    # Standart siparis teslim tarihi, sure kadar sonraki gundur.
+    siparis = StandardOrder(210, "Ali", [kalem_yap("S-1", 1, 10.0)], delivery_days=5)
+    fark = siparis.expected_delivery_date() - siparis.order_date
+    assert fark.days == 5
+
+def test_statik_gecis_dogrulayici_gecersiz_durum():
+    # Bilinmeyen durum adi KeyError degil False dondurur (program çökmez).
+    assert OrderBase.validate_transition("ucusta", "approved") is False
+
+def test_repo_ture_gore_filtre(karisik_servis):
+    # Tur filtresi sadece istenen siniftan siparisleri dondurur.
+    repo = karisik_servis.repository
+    assert len(repo.find_by_type("ExpressOrder")) == 1
+    assert repo.find_by_type("CorporateOrder")[0].order_id == 203
+    assert repo.find_by_type("standardorder")[0].order_id == 201
+
+def test_repo_snapshot_icerigi(karisik_servis):
+    # Snapshot her kayit icin musteri ve durum bilgisi tasir.
+    anlik = karisik_servis.repository.snapshot()
+    assert anlik[201] == {"customer": "Ali", "status": "packed"}
+    assert anlik[202]["status"] == "cancelled"
+
+def test_repo_from_orders_ve_is_empty(karisik_servis):
+    # from_orders ayni kayitlari tasir; is_empty bos repoda True verir.
+    kopya = OrderRepository.from_orders(karisik_servis.repository.all_orders())
+    assert kopya.count == karisik_servis.repository.count
+    assert OrderRepository.is_empty(OrderRepository()) is True
+    assert OrderRepository.is_empty(kopya) is False
+
+def test_kayitsiz_musteri_listesi_hatasi():
+    # Hic kaydi olmayan musteri listelenmek istenirse hata firlatir.
+    svc = OrderService()
+    with pytest.raises(Exception):
+        svc.list_orders_by_customer("Kimsiniz")
+# ---------- 10. ESIK VE AKTIF SIPARIS TESTLERI ----------
+
+def test_esik_ustu_filtre(karisik_servis):
+    # Esik filtresi yalnizca belirtilen tutar ustu siparisleri dondurur.
+    repo = karisik_servis.repository
+    sonuc = repo.find_above_amount(180.0)
+    assert all(o.total_amount >= 180.0 for o in sonuc)
+    assert len(sonuc) == 3  # 200 + 320 + 180 (iptal edilenler de tutar filtresine girer)
+
+def test_esik_ustu_yuksek_esik(karisik_servis):
+    # Yuksek esikte yalnizca en buyuk tutarli siparis kalir.
+    sonuc = karisik_servis.repository.find_above_amount(250.0)
+    assert len(sonuc) == 1
+    assert sonuc[0].order_id == 202
+
+def test_en_buyuk_aktif_siparis(karisik_servis):
+    # En yuksek tutarli aktif siparis bulunur (iptal edilen 320'lik haric).
+    en_buyuk = karisik_servis.largest_active_order()
+    assert en_buyuk.order_id == 201
+    assert en_buyuk.total_amount == pytest.approx(200.0)
+
+def test_iptalli_musteriler(karisik_servis):
+    # Iptali olan musteri listesi dogru sekilde cikar.
+    assert karisik_servis.cancelled_customers() == ["Ali"]
+
+def test_en_buyuk_aktif_siparis(karisik_servis):
+    # En yuksek tutarli aktif siparis bulunur (iptal edilen 320'lik 202 haric).
+    en_buyuk = karisik_servis.largest_active_order()
+    assert en_buyuk.order_id == 201
+    assert en_buyuk.total_amount == pytest.approx(200.0)

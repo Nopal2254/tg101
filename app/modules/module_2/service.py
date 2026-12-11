@@ -164,6 +164,87 @@ class OrderService:
                 rapor["total_revenue"] = round(rapor["total_revenue"] + order.total_amount, 2)
         return rapor
 
+    def status_report(self):
+        # Durum bazinda siparis sayisi ve toplam tutar raporu uretir.
+        rapor = {}
+        for order in self._repository.all_orders():
+            if order.status not in rapor:
+                rapor[order.status] = {"count": 0, "amount": 0.0}
+            rapor[order.status]["count"] += 1
+            if order.status != "cancelled":
+                rapor[order.status]["amount"] = round(
+                    rapor[order.status]["amount"] + order.total_amount, 2
+                )
+        return rapor
+
+    def type_revenue_report(self):
+        # Siparis turu bazinda siparis sayisi ve ciro raporu uretir.
+        rapor = {}
+        for order in self._repository.all_orders():
+            tur = type(order).__name__
+            if tur not in rapor:
+                rapor[tur] = {"count": 0, "revenue": 0.0}
+            rapor[tur]["count"] += 1
+            if order.status != "cancelled":
+                rapor[tur]["revenue"] = round(
+                    rapor[tur]["revenue"] + order.total_amount, 2
+                )
+        return rapor
+
+    def orders_in_date_range(self, start_date, end_date):
+        # Verilen iki tarih araligina dusen siparisleri listeler.
+        for deger, ad in ((start_date, "baslangic"), (end_date, "bitis")):
+            if not hasattr(deger, "year"):
+                raise OrderError(f"{ad} tarihi bir date/datetime olmalidir.")
+        if start_date > end_date:
+            raise OrderError("Baslangic tarihi bitis tarihinden sonra olamaz.")
+        return [
+            o for o in self._repository.all_orders()
+            if start_date <= o.order_date.date() <= end_date
+        ]
+
+    def average_order_value(self):
+        # Iptal edilenler haric siparislerin ortalama tutarini dondurur.
+        gecerli = [
+            o.total_amount for o in self._repository.all_orders()
+            if o.status != "cancelled"
+        ]
+        if not gecerli:
+            return 0.0
+        return round(sum(gecerli) / len(gecerli), 2)
+
+    def top_customers(self, limit=3):
+        # En cok harcama yapan musterileri harcama tutarina gore siralar.
+        harcamalar = {}
+        for order in self._repository.all_orders():
+            if order.status == "cancelled":
+                continue
+            harcamalar[order.customer_name] = round(
+                harcamalar.get(order.customer_name, 0.0) + order.total_amount, 2
+            )
+        sirali = sorted(harcamalar.items(), key=lambda ikili: ikili[1], reverse=True)
+        return [
+            {"customer": ad, "total_spending": tutar}
+            for ad, tutar in sirali[:limit]
+        ]
+
+    def cancelled_customers(self):
+        musteri_set = {
+            o.customer_name for o in self._repository.all_orders()
+            if o.status == "cancelled"
+        }
+        return sorted(musteri_set)
+
+    def largest_active_order(self):
+        # Tutari en yuksek aktif siparisi dondurur; yoksa None dondurur.
+        aktif = [
+            o for o in self._repository.all_orders()
+            if o.status != "cancelled"
+        ]
+        if not aktif:
+            return None
+        return max(aktif, key=lambda o: o.total_amount)
+
     @staticmethod
     def summarize_all(orders):
         # Verilen siparis listesinin ozet sozluklerini uretir (cok bicimlilik).

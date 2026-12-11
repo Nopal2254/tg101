@@ -95,3 +95,13 @@ class OrderRepository:
     def snapshot(self):
         # Repositorun durumunu basit bir sozluk raporu olarak dondurur.
         return {oid: {"customer": o.customer_name, "status": o.status} for oid, o in self._orders.items()}
+
+    def find_above_amount(self, min_amount):
+        # Tutari verilen esik degerin uzerindeki siparisleri listeler.
+        if not isinstance(min_amount, (int, float)) or min_amount < 0:
+            raise OrderError("Esik deger negatif olamaz.")
+        return [o for o in self._orders.values() if o.total_amount >= min_amount]
+
+    def find_active_orders(self):
+        # Iptal edilmemis (aktif) tum siparisleri listeler.
+        return [o for o in self._orders.values() if o.status != "cancelled"]

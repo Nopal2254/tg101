@@ -11,7 +11,7 @@ from app.modules.module_2.repository import (
 from app.modules.module_2.service import (
     OrderService, InsufficientStockError, EmptyOrderError, UnknownOrderTypeError
 )
-
+from app.modules.module_2.json_repository import (JsonOrderRepository, SerializationError)
 __all__ = [
     "OrderBase", "OrderItem", "OrderError", "InvalidStatusError", "InvalidItemError",
     "StandardOrder", "ExpressOrder", "CorporateOrder", "InvalidOrderTypeError",
