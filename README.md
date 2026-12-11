@@ -15,7 +15,7 @@ Nesne Yönelimli Programlama Dersi Projesi
 | Öğrenci | Sorumlu Modül |
 |---|---|
 | Naufal Daffa | Modül 1 – Depo ve Stok Yönetimi |
-| [Öğrenci 2] | Modül 2 |
+| [Babajan Yalkapov | Modül 2 - Siparis Yonetimi|
 | [Öğrenci 3] | Modül 3 |
 | [Öğrenci 4] | Modül 4 |
 
@@ -122,7 +122,7 @@ Modülün temel özellikleri:
 
 ### Modül 2
 
-**Geliştirici:** [Ad Soyad]
+**Geliştirici:** [Babajan Yalkapov]
 
 ### Modül 3
 
