@@ -508,31 +508,28 @@ def run_order_module(order_service: OrderService):
     while True:
         print("\n--- SIPARIS YONETIMI ---")
         print("1. Siparis Olustur")
-        print("2. Siparise Kalem Ekle")
-        print("3. Siparis Onayla (stok kontrolu)")
-        print("4. Siparis Paketle")
-        print("5. Siparis Iptal Et")
-        print("6. Siparis Listele")
-        print("7. Raporlar")
-        print("8. JSON Kalicilik")
+        print("2. Siparis Onayla (stok kontrolu)")
+        print("3. Siparis Paketle")
+        print("4. Siparis Iptal Et")
+        print("5. Siparis Listele")
+        print("6. Raporlar")
+        print("7. JSON Kalicilik")
         print("0. Ana Menu")
         choice = input("Secim: ").strip()
 
         if choice == "1":
             create_order_flow(order_service)
         elif choice == "2":
-            add_item_flow(order_service)
-        elif choice == "3":
             approve_flow(order_service)
-        elif choice == "4":
+        elif choice == "3":
             pack_flow(order_service)
-        elif choice == "5":
+        elif choice == "4":
             cancel_flow(order_service)
-        elif choice == "6":
+        elif choice == "5":
             list_orders_menu(order_service)
-        elif choice == "7":
+        elif choice == "6":
             reports_menu(order_service)
-        elif choice == "8":
+        elif choice == "7":
             persistence_menu(order_service)
         elif choice == "0":
             return
